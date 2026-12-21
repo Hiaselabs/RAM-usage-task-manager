@@ -8,6 +8,8 @@ on:
 
 permissions:
   contents: write
+  id-token: write
+  attestations: write
 
 concurrency:
   group: ramwaechter-exe
@@ -85,17 +87,30 @@ jobs:
           path: selbsttest
           if-no-files-found: ignore
 
+      - name: Prüfsumme
+        if: github.ref == 'refs/heads/main'
+        shell: bash
+        run: sha256sum out/RamWaechter.exe | sed 's#out/##' > RamWaechter.exe.sha256 && cat RamWaechter.exe.sha256
+
+      - name: Herkunftsnachweis
+        if: github.ref == 'refs/heads/main'
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: out/RamWaechter.exe
+
+      # Nur main veröffentlicht. Andere Zweige (z. B. Dependabot) bauen und testen nur.
       - name: Als Release veröffentlichen (fester Download-Link)
+        if: github.ref == 'refs/heads/main'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           TITLE="RamWächter – Windows (Build ${{ github.run_number }})"
-          NOTES="Automatisch gebaut aus ${GITHUB_REF_NAME} (${GITHUB_SHA::7}). RamWaechter.exe herunterladen und starten, keine Installation nötig (Windows 10/11, 64 Bit). Die EXE ist nicht signiert: Bei der SmartScreen-Warnung auf „Weitere Informationen“ → „Trotzdem ausführen“ klicken. RamWaechter-Selbsttest.zip enthält Bericht und Bilder vom Testlauf auf dem Build-Server."
+          NOTES="Automatisch gebaut aus ${GITHUB_REF_NAME} (${GITHUB_SHA::7}). RamWaechter.exe herunterladen und starten, keine Installation nötig (Windows 10/11, 64 Bit). Die EXE ist nicht signiert: Bei der SmartScreen-Warnung auf „Weitere Informationen“ → „Trotzdem ausführen“ klicken. RamWaechter-Selbsttest.zip enthält Bericht und Bilder vom Testlauf auf dem Build-Server. Prüfsumme in RamWaechter.exe.sha256, Herkunft prüfen: gh attestation verify RamWaechter.exe -R Hiaselabs/RAM-usage-task-manager"
           if gh release view latest >/dev/null 2>&1; then
-            gh release upload latest out/RamWaechter.exe RamWaechter-Selbsttest.zip --clobber
+            gh release upload latest out/RamWaechter.exe RamWaechter.exe.sha256 RamWaechter-Selbsttest.zip --clobber
             gh release edit latest --title "$TITLE" --notes "$NOTES" --latest
           else
-            gh release create latest out/RamWaechter.exe RamWaechter-Selbsttest.zip --target "$GITHUB_SHA" \
+            gh release create latest out/RamWaechter.exe RamWaechter.exe.sha256 RamWaechter-Selbsttest.zip --target "$GITHUB_SHA" \
               --title "$TITLE" --notes "$NOTES" --latest
           fi
