@@ -178,3 +178,7 @@ Der Workflow „RamWächter“ baut bei jedem Push auf einem Windows-Runner und 
 `RamWaechter.exe --selftest <ordner>` misst einige Runden und speichert Bericht und Bilder aller Tabs.
 Danach ersetzt er die Datei hinter dem Download-Link. Die Analyse-Logik (`RamWaechter.Core`) ist
 plattformunabhängig und getestet.
+
+## Lizenz
+
+Der Code steht unter der [MIT-Lizenz](LICENSE).
